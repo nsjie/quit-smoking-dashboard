@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>戒烟助手</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="戒烟助手">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d28;
+    --card2: #212433;
+    --border: #2a2d3a;
+    --text: #e0e0e0;
+    --text2: #8888aa;
+    --green: #4ade80;
+    --green-bg: #4ade8020;
+    --blue: #60a5fa;
+    --blue-bg: #60a5fa20;
+    --orange: #fb923c;
+    --orange-bg: #fb923c20;
+    --red: #f87171;
+    --red-bg: #f8717120;
+    --purple: #a78bfa;
+    --purple-bg: #a78bfa20;
+    --pink: #f472b6;
+    --pink-bg: #f472b620;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ---- Header ---- */
+  header {
+    background: linear-gradient(135deg, #1a3a2a 0%, #0f2018 50%, #1a2a3a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+  header .subtitle { font-size: 0.8rem; color: var(--text2); }
+  .setup-trigger {
+    background: var(--card2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 16px; border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 0.85rem; transition: 0.2s;
+  }
+  .setup-trigger:hover { border-color: var(--green); }
+
+  /* ---- Tabs ---- */
+  nav.tabs {
+    display: flex; gap: 2px; padding: 0 24px;
+    background: var(--card); border-bottom: 1px solid var(--border);
+    position: sticky; top: 72px; z-index: 99;
+  }
+  nav.tabs button {
+    background: none; border: none; color: var(--text2);
+    padding: 14px 20px; cursor: pointer; font-size: 0.9rem;
+    border-bottom: 2px solid transparent; transition: 0.2s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ---- Layout ---- */
+  .tab-content { display: none; padding: 24px; max-width: 1100px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* ---- Cards ---- */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.1rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 0.95rem; margin-bottom: 12px; color: var(--text2); }
+
+  /* ---- Stat Grid ---- */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    text-align: center;
+  }
+  .stat-card .value {
+    font-size: 2.2rem; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(135deg, #4ade80, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-card .label { font-size: 0.82rem; color: var(--text2); margin-top: 4px; }
+  .stat-card.green .value { background: linear-gradient(135deg, #4ade80, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-card.blue  .value { background: linear-gradient(135deg, #60a5fa, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-card.orange .value { background: linear-gradient(135deg, #fb923c, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-card.purple .value { background: linear-gradient(135deg, #a78bfa, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+  /* ---- Setup Modal ---- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; display: none;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px; max-width: 460px;
+    width: 90%; box-shadow: var(--shadow);
+  }
+  .modal h2 { margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85rem; color: var(--text2); margin-bottom: 6px; }
+  .form-group input {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 0.95rem; outline: none; transition: 0.2s;
+  }
+  .form-group input:focus { border-color: var(--green); }
+  .btn {
+    background: var(--green); color: #000; border: none;
+    padding: 10px 24px; border-radius: var(--radius-sm);
+    font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn-secondary {
+    background: var(--card2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .toggle-btn { background: var(--card2); color: var(--text2); border: 1px solid var(--border); }
+  .toggle-btn.active { background: var(--green); color: #000; border-color: var(--green); }
+
+  /* ---- Timeline ---- */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px;
+    width: 2px; background: var(--border);
+  }
+  .timeline-item {
+    position: relative; padding: 8px 0 8px 28px; margin-bottom: 4px;
+    border-radius: var(--radius-sm); transition: 0.2s;
+  }
+  .timeline-item.reached { background: var(--green-bg); }
+  .timeline-item .dot {
+    position: absolute; left: -20px; top: 14px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--border); border: 2px solid var(--card);
+  }
+  .timeline-item.reached .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .timeline-item .time { font-weight: 600; font-size: 0.85rem; }
+  .timeline-item .desc { font-size: 0.82rem; color: var(--text2); margin-top: 2px; }
+  .timeline-item.reached .desc { color: var(--green); }
+
+  /* ---- Badges ---- */
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .badge {
+    padding: 6px 14px; border-radius: 20px; font-size: 0.78rem;
+    border: 1px solid; display: flex; align-items: center; gap: 6px;
+    opacity: 0.3; transition: 0.3s;
+  }
+  .badge.earned { opacity: 1; }
+  .badge.green  { border-color: var(--green); color: var(--green); }
+  .badge.blue   { border-color: var(--blue); color: var(--blue); }
+  .badge.orange { border-color: var(--orange); color: var(--orange); }
+  .badge.purple { border-color: var(--purple); color: var(--purple); }
+  .badge.pink   { border-color: var(--pink); color: var(--pink); }
+
+  /* ---- Check-in Form ---- */
+  .checkin-form { display: grid; gap: 14px; }
+  .checkin-form .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .checkin-form .field { flex: 1; min-width: 150px; }
+  .checkin-form label { display: block; font-size: 0.82rem; color: var(--text2); margin-bottom: 4px; }
+  .checkin-form input, .checkin-form select, .checkin-form textarea {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: var(--radius-sm);
+    font-size: 0.9rem; outline: none;
+  }
+  .checkin-form input:focus, .checkin-form select:focus, .checkin-form textarea:focus {
+    border-color: var(--green);
+  }
+  .checkin-form textarea { resize: vertical; min-height: 60px; }
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-row input[type=range] { flex:1; accent-color: var(--green); }
+  .slider-row .slider-val {
+    font-size: 1.2rem; font-weight: 700; min-width: 30px; text-align: center;
+  }
+
+  /* ---- Log Table ---- */
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .log-table th {
+    text-align: left; padding: 10px 12px; color: var(--text2);
+    border-bottom: 2px solid var(--border); font-weight: 600;
+  }
+  .log-table td {
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+  }
+  .log-table .craving-high { color: var(--red); font-weight: 600; }
+  .log-table .craving-mid { color: var(--orange); }
+  .log-table .craving-low { color: var(--green); }
+
+  /* ---- Charts ---- */
+  .chart-container { position: relative; width: 100%; height: 280px; }
+  canvas { width: 100%; height: 100%; }
+
+  /* ---- Projection ---- */
+  .projection-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .proj-card {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px; text-align: center;
+  }
+  .proj-card .amount { font-size: 1.4rem; font-weight: 700; color: var(--green); }
+  .proj-card .period { font-size: 0.78rem; color: var(--text2); margin-top: 2px; }
+
+  /* ---- Quote ---- */
+  .quote-box {
+    background: linear-gradient(135deg, var(--green-bg), var(--blue-bg));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px 24px; text-align: center; margin-bottom: 20px;
+  }
+  .quote-box .quote { font-size: 1.05rem; font-style: italic; }
+  .quote-box .author { font-size: 0.8rem; color: var(--text2); margin-top: 8px; }
+
+  /* ---- Responsive ---- */
+  /* ---- PWA Install Banner ---- */
+  .install-banner {
+    background: linear-gradient(135deg, var(--green-bg), var(--blue-bg));
+    border: 1px solid var(--green); border-radius: var(--radius-sm);
+    padding: 12px 16px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+  }
+  .install-banner span { font-size: 0.85rem; }
+
+  /* ---- Touch ----- */
+  button, .btn, select { -webkit-tap-highlight-color: transparent; user-select: none; }
+  input, select, textarea { font-size: 16px !important; } /* prevent iOS zoom */
+
+  @media (max-width: 640px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    header { padding: 10px 14px; }
+    header h1 { font-size: 1.1rem; }
+    nav.tabs { padding: 0 4px; gap: 0; }
+    nav.tabs button { padding: 12px 6px; font-size: 0.76rem; }
+    .tab-content { padding: 12px; }
+    .stat-card { padding: 14px; }
+    .stat-card .value { font-size: 1.5rem; }
+    .card { padding: 16px; }
+    .btn { padding: 12px 20px; font-size: 0.9rem; } /* larger tap */
+    .btn-sm { padding: 8px 12px; }
+    .checkin-form .row { flex-direction: column; gap: 10px; }
+    .checkin-form .field { min-width: 100%; }
+    .projection-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🚭 戒烟助手</h1>
+    <div class="subtitle">你的每一步，都值得被记录</div>
+  </div>
+  <button class="setup-trigger" onclick="openSetup()">⚙️ 设置</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="active" data-tab="dashboard">🏠 总览</button>
+  <button data-tab="health">❤️ 健康恢复</button>
+  <button data-tab="savings">💰 省钱计算</button>
+  <button data-tab="checkin">📝 每日打卡</button>
+  <button data-tab="analysis">📊 数据分析</button>
+</nav>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="tab-content active" id="tab-dashboard">
+  <!-- ============ PIN LOCK ============ -->
+<div class="modal-overlay" id="pinLock" style="display:flex;">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:3rem;margin-bottom:8px;">🔐</div>
+    <h2>输入访问密码</h2>
+    <p style="color:var(--text2);font-size:0.85rem;margin-bottom:16px;">此页面已设置密码保护</p>
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="6"
+      style="width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);
+      padding:14px;border-radius:var(--radius-sm);font-size:1.5rem;text-align:center;letter-spacing:8px;"
+      placeholder="000000" autofocus>
+    <p id="pinError" style="color:var(--red);font-size:0.82rem;margin-top:8px;display:none;">密码错误</p>
+    <button class="btn" style="margin-top:16px;width:100%;" onclick="verifyPin()">🔓 解锁</button>
+  </div>
+</div>
+
+<div id="installBanner" class="install-banner" style="display:none;">
+    <span>📱 点击安装到手机桌面，像原生 App 一样使用</span>
+    <button class="btn btn-sm" id="installBtn">➕ 安装</button>
+    <button class="btn btn-sm btn-secondary" onclick="document.getElementById('installBanner').style.display='none'">✕</button>
+  </div>
+
+  <div class="quote-box" id="quoteBox">
+    <div class="quote">"戒烟不是放弃什么，而是拿回属于你的自由。"</div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card green">
+      <div class="value" id="statDays">0</div>
+      <div class="label">🚭 戒烟天数</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="value" id="statMoney">¥0</div>
+      <div class="label">💰 已省下</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="value" id="statCigarettes">0</div>
+      <div class="label">🚬 少抽的根数</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="value" id="statLife">0h</div>
+      <div class="label">⏳ 生命挽回（估）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🏆 成就徽章</h2>
+    <div class="badges" id="badgeContainer"></div>
+  </div>
+
+  <div class="card">
+    <h2>📋 最近打卡</h2>
+    <div id="recentCheckins" style="font-size:0.85rem; color: var(--text2);">
+      暂无打卡记录，去 <b>每日打卡</b> 页面开始记录吧！
+    </div>
+  </div>
+</div>
+
+<!-- ============ HEALTH TIMELINE ============ -->
+<div class="tab-content" id="tab-health">
+  <div class="card">
+    <h2>🩺 身体恢复时间线</h2>
+    <p style="color:var(--text2); font-size:0.85rem; margin-bottom:16px;">
+      基于世界卫生组织(WHO)和美国癌症协会的研究数据
+    </p>
+    <div class="timeline" id="healthTimeline"></div>
+  </div>
+</div>
+
+<!-- ============ SAVINGS ============ -->
+<div class="tab-content" id="tab-savings">
+  <div class="card" id="decisionAid">
+    <h2>📊 戒烟决策辅助</h2>
+    <p style="color:var(--text2); margin-bottom:12px;">输入你的吸烟习惯，看看戒烟后能省多少、身体怎么恢复——也许这就是你"下决心"的理由。</p>
+    <div class="form-group">
+      <label>每天吸多少根</label>
+      <input type="number" id="calcDaily" value="20" min="1" max="100" oninput="updateProjection()">
+    </div>
+    <div class="form-group">
+      <label>每包价格 (¥)</label>
+      <input type="number" id="calcPrice" value="25" min="1" max="500" oninput="updateProjection()">
+    </div>
+    <div class="form-group">
+      <label>每包根数</label>
+      <input type="number" id="calcPackSize" value="20" min="10" max="50" oninput="updateProjection()">
+    </div>
+    <h3 style="margin-top:16px;">如果你从今天开始戒烟…</h3>
+    <div class="projection-grid" id="projectionGrid"></div>
+  </div>
+</div>
+
+<!-- ============ CHECK-IN ============ -->
+<div class="tab-content" id="tab-checkin">
+  <div class="card" style="border-left:3px solid var(--green);">
+    <h2>📝 打卡记录 <span id="todayCount" style="font-size:0.75rem;color:var(--text2);font-weight:400;"></span></h2>
+    <div class="checkin-form" id="checkinForm">
+      <!-- Mode toggle -->
+      <div class="row" style="align-items:center; margin-bottom:4px;">
+        <span style="font-size:0.82rem; color:var(--text2);">打卡模式：</span>
+        <button class="btn btn-sm toggle-btn active" id="modeNow" onclick="setCheckinMode('now')">⚡ 即时打卡</button>
+        <button class="btn btn-sm toggle-btn" id="modeBackfill" onclick="setCheckinMode('backfill')">⏪ 补打卡</button>
+      </div>
+      <!-- Backfill pickers (hidden by default) -->
+      <div class="row" id="backfillRow" style="display:none;">
+        <div class="field">
+          <label>日期</label>
+          <input type="date" id="ciDate">
+        </div>
+        <div class="field">
+          <label>时间</label>
+          <input type="time" id="ciTime">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>烟瘾强度 (1-10)</label>
+          <div class="slider-row">
+            <input type="range" id="ciCraving" min="1" max="10" value="5" oninput="document.getElementById('cravingVal').textContent=this.value">
+            <span class="slider-val" id="cravingVal">5</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>心情</label>
+          <select id="ciMood">
+            <option>😊 开心</option>
+            <option>😐 平静</option>
+            <option>😤 烦躁</option>
+            <option>😢 低落</option>
+            <option>😰 焦虑</option>
+            <option>😡 愤怒</option>
+            <option>🥱 疲惫</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>诱因（什么让你想抽烟）</label>
+          <select id="ciTrigger">
+            <option value="">无特定诱因</option>
+            <option>☕ 饭后/喝咖啡</option>
+            <option>🍺 喝酒</option>
+            <option>😤 压力/情绪</option>
+            <option>👥 社交场合</option>
+            <option>😴 无聊</option>
+            <option>🚗 开车/通勤</option>
+            <option>📞 打电话</option>
+            <option>🏠 特定地点</option>
+            <option>🔧 其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>是否忍住？</label>
+          <select id="ciResisted">
+            <option value="yes">✅ 忍住了</option>
+            <option value="no">❌ 没忍住</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label>备注</label>
+        <textarea id="ciNotes" placeholder="记录此刻的想法..."></textarea>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn" onclick="submitCheckin()">💾 记录打卡</button>
+        <span id="checkinFlash" style="color:var(--green);font-size:0.9rem;font-weight:600;opacity:0;transition:opacity 0.3s;">✅ 已记录！</span>
+        <button class="btn btn-secondary btn-sm" style="margin-left:auto;" onclick="exportData()">📥 导出数据</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:3px solid var(--blue);">
+    <h2>📋 打卡记录 <span style="font-size:0.75rem;color:var(--text2);font-weight:400;">（支持一天多次打卡）</span></h2>
+    <div style="max-height:400px; overflow-y:auto;">
+      <table class="log-table" id="checkinLog">
+        <thead>
+          <tr><th>时间</th><th>烟瘾强度</th><th>心情</th><th>诱因</th><th>忍住?</th><th>备注</th><th>操作</th></tr>
+        </thead>
+        <tbody id="checkinBody">
+          <tr><td colspan="7" style="text-align:center; color:var(--text2); padding:20px;">还没有打卡记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ANALYSIS ============ -->
+<div class="tab-content" id="tab-analysis">
+  <div class="card">
+    <h2>📈 烟瘾强度趋势</h2>
+    <div class="chart-container">
+      <canvas id="cravingChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🔍 诱因分布</h2>
+    <div class="chart-container">
+      <canvas id="triggerChart"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📊 心情分布</h2>
+    <div class="chart-container">
+      <canvas id="moodChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETUP MODAL ============ -->
+<div class="modal-overlay" id="setupModal">
+  <div class="modal">
+    <h2>⚙️ 戒烟设置</h2>
+    <div class="form-group">
+      <label>戒烟日期</label>
+      <input type="date" id="setupDate">
+    </div>
+    <div class="form-group">
+      <label>戒烟前每天吸多少根</label>
+      <input type="number" id="setupDaily" value="20" min="1" max="200">
+    </div>
+    <div class="form-group">
+      <label>每包价格 (¥)</label>
+      <input type="number" id="setupPrice" value="25" min="1" max="1000">
+    </div>
+    <div class="form-group">
+      <label>每包根数</label>
+      <input type="number" id="setupPackSize" value="20" min="10" max="50">
+    </div>
+    <div class="form-group">
+      <label>访问密码（留空=不设密码，6位数字）</label>
+      <input type="password" id="setupPin" inputmode="numeric" maxlength="6" placeholder="可选，如 123456" style="font-size:1.1rem;letter-spacing:4px;">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn" onclick="saveSetup()">💾 保存</button>
+      <button class="btn btn-secondary" onclick="closeSetup()">取消</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="resetAll()">🔄 重置全部</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA LAYER ====================
+const STORAGE_KEY = 'quitSmokingData';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) return JSON.parse(raw);
+  return {
+    quitDate: null,
+    dailyCigarettes: 20,
+    pricePerPack: 25,
+    packSize: 20,
+    pinHash: null,  // simple hash of PIN for access control
+    checkins: []  // { datetime, craving, mood, trigger, resisted, notes }
+  };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getData() {
+  return loadData();
+}
+
+// ==================== HEALTH MILESTONES ====================
+const MILESTONES = [
+  { minutes: 20,   label: '20分钟后',  desc: '心率和血压开始下降' },
+  { hours: 8,     label: '8小时后',   desc: '血液中一氧化碳水平下降，氧气水平恢复正常' },
+  { hours: 24,    label: '24小时后',  desc: '心脏病发作风险开始降低' },
+  { hours: 48,    label: '48小时后',  desc: '神经末梢开始再生，嗅觉和味觉改善' },
+  { hours: 72,    label: '72小时后',  desc: '呼吸变得更顺畅，支气管开始放松' },
+  { days: 14,     label: '2周后',     desc: '循环系统改善，走路更轻松' },
+  { days: 30,     label: '1个月后',   desc: '肺功能提升高达30%，咳嗽和疲劳减轻' },
+  { days: 60,     label: '2个月后',   desc: '肺部纤毛再生，自我清洁能力恢复' },
+  { days: 90,     label: '3个月后',   desc: '血液循环显著改善，皮肤状态好转' },
+  { days: 180,    label: '6个月后',   desc: '呼吸道感染风险降低，体能明显提升' },
+  { days: 365,    label: '1年后',     desc: '冠心病风险降低一半' },
+  { days: 730,    label: '2年后',     desc: '中风风险显著下降' },
+  { days: 1825,   label: '5年后',     desc: '中风风险降至与非吸烟者相同' },
+  { days: 3650,   label: '10年后',    desc: '肺癌死亡率降低一半' },
+  { days: 5475,   label: '15年后',    desc: '冠心病风险等同于非吸烟者' },
+];
+
+const BADGES = [
+  { id: 'day1',   label: '🎯 第一天',  desc: '迈出第一步', days: 1,    color: 'green' },
+  { id: 'day3',   label: '💪 三天',    desc: '尼古丁离开身体', days: 3, color: 'blue' },
+  { id: 'week1',  label: '🌟 一周',   desc: '最难的时候已经过去', days: 7, color: 'orange' },
+  { id: 'week2',  label: '🔥 两周',   desc: '身体开始修复', days: 14, color: 'purple' },
+  { id: 'month1', label: '🏅 一个月', desc: '新习惯正在形成', days: 30, color: 'pink' },
+  { id: 'month3', label: '👑 三个月', desc: '呼吸焕然一新', days: 90, color: 'green' },
+  { id: 'month6', label: '💎 半年',   desc: '你已经不是吸烟者了', days: 180, color: 'blue' },
+  { id: 'year1',  label: '🏆 一年',   desc: '心脏病风险减半', days: 365, color: 'orange' },
+  { id: 'year5',  label: '🎖️ 五年',  desc: '中风风险恢复正常', days: 1825, color: 'purple' },
+];
+
+const QUOTES = [
+  { q: '戒烟不是放弃什么，而是拿回属于你的自由。', a: '' },
+  { q: '每一根没抽的烟，都是你对未来的投资。', a: '' },
+  { q: '最难的不是第一天，而是每次想放弃时的坚持。', a: '' },
+  { q: '你的肺在感谢你——虽然它不会说话。', a: '' },
+  { q: '戒烟第 N 天，你的身体已经焕然一新。', a: '' },
+  { q: '抽烟是租来的快乐，健康才是自己的。', a: '' },
+  { q: '给自己一个机会，看看没有烟的生活能有多好。', a: '' },
+  { q: '你比自己想象的更强大。', a: '' },
+];
+
+// ==================== HELPERS ====================
+function daysBetween(d1, d2) {
+  return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+}
+
+function formatMoney(yuan) {
+  if (yuan >= 10000) return '¥' + (yuan / 10000).toFixed(2) + '万';
+  return '¥' + yuan.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+}
+
+// ==================== TAB SWITCHING ====================
+document.getElementById('tabs').addEventListener('click', function(e) {
+  if (e.target.tagName !== 'BUTTON') return;
+  const tabName = e.target.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+
+  // Refresh charts when switching to analysis tab
+  if (tabName === 'analysis') renderAnalysis();
+});
+
+// ==================== SETUP ====================
+function openSetup() {
+  const data = getData();
+  document.getElementById('setupDate').value = data.quitDate || '';
+  document.getElementById('setupDaily').value = data.dailyCigarettes;
+  document.getElementById('setupPrice').value = data.pricePerPack;
+  document.getElementById('setupPackSize').value = data.packSize;
+  document.getElementById('setupPin').value = ''; // never pre-fill
+  document.getElementById('setupPin').placeholder = data.pinHash ? '已设置密码（可修改）' : '可选，如 1234';
+  document.getElementById('setupModal').classList.add('show');
+}
+
+function closeSetup() {
+  document.getElementById('setupModal').classList.remove('show');
+}
+
+function saveSetup() {
+  const data = getData();
+  data.quitDate = document.getElementById('setupDate').value || null;
+  data.dailyCigarettes = parseInt(document.getElementById('setupDaily').value) || 20;
+  data.pricePerPack = parseInt(document.getElementById('setupPrice').value) || 25;
+  data.packSize = parseInt(document.getElementById('setupPackSize').value) || 20;
+  const newPin = document.getElementById('setupPin').value.trim();
+  if (newPin) {
+    if (!/^\d{6}$/.test(newPin)) { alert('密码必须是6位数字'); return; }
+    data.pinHash = hashPin(newPin);
+  } else if (newPin === '') {
+    data.pinHash = null;
+  }
+  saveData(data);
+  document.getElementById('setupPin').value = '';
+  closeSetup();
+  refreshAll();
+  // Show lock if PIN was just set
+  if (data.pinHash) {
+    document.getElementById('pinLock').style.display = 'flex';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').focus();
+  }
+}
+
+function resetAll() {
+  if (confirm('确定要重置所有数据吗？包括戒烟日期和打卡记录。此操作不可撤销！')) {
+    localStorage.removeItem(STORAGE_KEY);
+    closeSetup();
+    refreshAll();
+  }
+}
+
+// ==================== DASHBOARD REFRESH ====================
+function refreshDashboard() {
+  const data = getData();
+  if (!data.quitDate) {
+    document.getElementById('statDays').textContent = '未设置';
+    document.getElementById('statMoney').textContent = '-';
+    document.getElementById('statCigarettes').textContent = '-';
+    document.getElementById('statLife').textContent = '-';
+    document.getElementById('badgeContainer').innerHTML = '<span style="color:var(--text2)">请先设置戒烟日期</span>';
+    document.getElementById('recentCheckins').innerHTML = '请先在 <b>设置</b> 中设定戒烟日期';
+    return;
+  }
+
+  const quitDate = new Date(data.quitDate + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.max(0, daysBetween(quitDate, today));
+  const cigarettes = days * data.dailyCigarettes;
+  const moneyPerCig = data.pricePerPack / data.packSize;
+  const moneySaved = cigarettes * moneyPerCig;
+  // Average: each cigarette reduces life by ~11 minutes
+  const lifeSavedMinutes = cigarettes * 11;
+
+  document.getElementById('statDays').textContent = days;
+  document.getElementById('statMoney').textContent = formatMoney(moneySaved);
+  document.getElementById('statCigarettes').textContent = cigarettes.toLocaleString();
+  if (lifeSavedMinutes < 60) {
+    document.getElementById('statLife').textContent = lifeSavedMinutes + '分钟';
+  } else if (lifeSavedMinutes < 1440) {
+    document.getElementById('statLife').textContent = (lifeSavedMinutes / 60).toFixed(1) + '小时';
+  } else {
+    document.getElementById('statLife').textContent = (lifeSavedMinutes / 1440).toFixed(1) + '天';
+  }
+
+  // Badges
+  let badgesHTML = '';
+  BADGES.forEach(b => {
+    const earned = days >= b.days;
+    badgesHTML += `<span class="badge ${b.color} ${earned ? 'earned' : ''}">${b.label} ${b.desc}</span>`;
+  });
+  document.getElementById('badgeContainer').innerHTML = badgesHTML;
+
+  // Quote of the day
+  const quote = QUOTES[days % QUOTES.length];
+  document.getElementById('quoteBox').innerHTML =
+    `<div class="quote">"${quote.q}"</div>` +
+    (quote.a ? `<div class="author">—— ${quote.a}</div>` : '');
+
+  // Recent checkins
+  const recent = data.checkins.slice(-5).reverse();
+  if (recent.length === 0) {
+    document.getElementById('recentCheckins').innerHTML = '暂无打卡记录，去 <b>每日打卡</b> 页面开始记录吧！';
+  } else {
+    let html = '';
+    recent.forEach(c => {
+      const timeStr = c.time ? `${c.date} ${c.time}` : c.date;
+      html += `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <b>${timeStr}</b> · 烟瘾 <span style="color:${c.craving>=7?'var(--red)':c.craving>=4?'var(--orange)':'var(--green)'}">${c.craving}/10</span>
+        · ${c.mood} · ${c.resisted==='yes' ? '✅ 忍住' : '❌ 没忍住'}
+        ${c.notes ? ' · ' + c.notes : ''}
+      </div>`;
+    });
+    document.getElementById('recentCheckins').innerHTML = html;
+  }
+}
+
+// ==================== HEALTH TIMELINE ====================
+function refreshHealthTimeline() {
+  const data = getData();
+  const container = document.getElementById('healthTimeline');
+
+  if (!data.quitDate) {
+    container.innerHTML = '<p style="color:var(--text2)">请先在设置中设定戒烟日期</p>';
+    return;
+  }
+
+  const quitDate = new Date(data.quitDate + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = daysBetween(quitDate, today);
+
+  let html = '';
+  MILESTONES.forEach(m => {
+    let milestoneDays = 0;
+    if (m.minutes) milestoneDays = m.minutes / 1440;
+    else if (m.hours) milestoneDays = m.hours / 24;
+    else milestoneDays = m.days;
+
+    const milestoneDate = new Date(quitDate.getTime() + milestoneDays * 86400000);
+    const reached = days >= milestoneDays;
+    const dateStr = milestoneDate.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+
+    html += `<div class="timeline-item ${reached ? 'reached' : ''}">
+      <span class="dot"></span>
+      <div class="time">${m.label} ${reached ? '✅' : ''} <span style="color:var(--text2);font-weight:400;">— ${dateStr}</span></div>
+      <div class="desc">${m.desc}</div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ==================== SAVINGS PROJECTION ====================
+function updateProjection() {
+  const daily = parseInt(document.getElementById('calcDaily').value) || 20;
+  const price = parseInt(document.getElementById('calcPrice').value) || 25;
+  const packSize = parseInt(document.getElementById('calcPackSize').value) || 20;
+  const moneyPerCig = price / packSize;
+
+  const periods = [
+    { label: '1周', days: 7 },
+    { label: '1个月', days: 30 },
+    { label: '3个月', days: 90 },
+    { label: '6个月', days: 180 },
+    { label: '1年', days: 365 },
+    { label: '5年', days: 1825 },
+    { label: '10年', days: 3650 },
+    { label: '20年', days: 7300 },
+  ];
+
+  let html = '';
+  periods.forEach(p => {
+    const saved = p.days * daily * moneyPerCig;
+    html += `<div class="proj-card">
+      <div class="amount">${formatMoney(saved)}</div>
+      <div class="period">${p.label}</div>
+    </div>`;
+  });
+  document.getElementById('projectionGrid').innerHTML = html;
+}
+
+// ==================== CHECK-IN ====================
+// ---- Check-in mode ----
+let checkinMode = 'now';
+function setCheckinMode(mode) {
+  checkinMode = mode;
+  document.getElementById('modeNow').classList.toggle('active', mode === 'now');
+  document.getElementById('modeBackfill').classList.toggle('active', mode === 'backfill');
+  document.getElementById('backfillRow').style.display = mode === 'backfill' ? 'flex' : 'none';
+  if (mode === 'backfill') {
+    const n = new Date();
+    document.getElementById('ciDate').value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
+    document.getElementById('ciTime').value = n.toTimeString().slice(0,5);
+  }
+}
+
+function submitCheckin() {
+  try {
+    const data = getData();
+    if (!data.quitDate) {
+      alert('请先在设置中设定戒烟日期！');
+      return;
+    }
+
+    let targetDate, targetTime, targetDatetime;
+    if (checkinMode === 'backfill') {
+      const d = document.getElementById('ciDate').value;
+      const t = document.getElementById('ciTime').value;
+      if (!d || !t) { alert('请填写补打卡的日期和时间'); return; }
+      targetDate = d;
+      targetTime = t;
+      targetDatetime = new Date(d + 'T' + t + ':00').toISOString();
+    } else {
+      const now = new Date();
+      targetDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      targetTime = now.toTimeString().slice(0, 5);
+      targetDatetime = now.toISOString();
+    }
+
+    const checkin = {
+      datetime: targetDatetime,
+      date: targetDate,
+      time: targetTime,
+      craving: parseInt(document.getElementById('ciCraving').value),
+      mood: document.getElementById('ciMood').value,
+      trigger: document.getElementById('ciTrigger').value || '无特定诱因',
+      resisted: document.getElementById('ciResisted').value,
+      notes: document.getElementById('ciNotes').value.trim()
+    };
+
+    // Always append — supports multiple check-ins per day
+    data.checkins.push(checkin);
+    data.checkins.sort((a, b) => (a.datetime || a.date).localeCompare(b.datetime || b.date));
+    saveData(data);
+
+    // Clear form
+    document.getElementById('ciNotes').value = '';
+    document.getElementById('ciCraving').value = 5;
+    document.getElementById('cravingVal').textContent = '5';
+
+    refreshCheckinLog();
+    refreshDashboard();
+
+    // Flash feedback
+    const flash = document.getElementById('checkinFlash');
+    if (flash) {
+      flash.style.opacity = '1';
+      setTimeout(() => { flash.style.opacity = '0'; }, 2000);
+    }
+  } catch (e) {
+    alert('打卡失败：' + e.message);
+    console.error(e);
+  }
+}
+
+function refreshCheckinLog() {
+  const data = getData();
+  const tbody = document.getElementById('checkinBody');
+
+  if (data.checkins.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text2); padding:20px;">还没有打卡记录，快去打卡吧 👆</td></tr>';
+    return;
+  }
+
+  let html = '';
+  const reversed = data.checkins.slice().reverse();
+  reversed.forEach((c, revIdx) => {
+    const realIdx = data.checkins.length - 1 - revIdx;
+    const cravingClass = c.craving >= 7 ? 'craving-high' : c.craving >= 4 ? 'craving-mid' : 'craving-low';
+    const timeStr = c.time ? `${c.date} ${c.time}` : c.date;
+    html += `<tr>
+      <td style="white-space:nowrap;">${timeStr}</td>
+      <td class="${cravingClass}">${c.craving}/10</td>
+      <td>${c.mood}</td>
+      <td>${c.trigger}</td>
+      <td>${c.resisted === 'yes' ? '✅' : '❌'}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.notes || '-'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteCheckin(${realIdx})">删除</button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+
+  // Update today's count
+  const now = new Date();
+  const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const todayCount = data.checkins.filter(c => c.date === today).length;
+  const tc = document.getElementById('todayCount');
+  if (tc) tc.textContent = todayCount > 0 ? `（今日已打卡 ${todayCount} 次）` : '';
+}
+
+function deleteCheckin(index) {
+  if (!confirm('确定删除这条打卡记录吗？')) return;
+  const data = getData();
+  data.checkins.splice(index, 1);
+  saveData(data);
+  refreshCheckinLog();
+  refreshDashboard();
+}
+
+// ==================== ANALYSIS ====================
+function renderAnalysis() {
+  renderCravingChart();
+  renderTriggerChart();
+  renderMoodChart();
+}
+
+function renderCravingChart() {
+  const canvas = document.getElementById('cravingChart');
+  const ctx = canvas.getContext('2d');
+  const data = getData().checkins;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 280 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '280px';
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = 280;
+  const pad = { top: 30, right: 20, bottom: 50, left: 40 };
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (data.length === 0) {
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('暂无打卡数据', W / 2, H / 2);
+    return;
+  }
+
+  const points = data.map((c, i) => ({ x: i, y: c.craving, label: c.date.slice(5) }));
+
+  // Grid
+  ctx.strokeStyle = '#2a2d3a';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 10; i++) {
+    const y = pad.top + ph - (ph * i / 10);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(i, pad.left - 8, y + 4);
+  }
+
+  // Line
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const stepX = data.length > 1 ? pw / (data.length - 1) : pw;
+  points.forEach((p, i) => {
+    const x = pad.left + i * stepX;
+    const y = pad.top + ph - (ph * p.y / 10);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Dots
+  points.forEach((p, i) => {
+    const x = pad.left + i * stepX;
+    const y = pad.top + ph - (ph * p.y / 10);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#4ade80';
+    ctx.fill();
+  });
+
+  // X labels
+  ctx.fillStyle = '#8888aa';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  const maxLabels = Math.min(data.length, 12);
+  const labelStep = Math.max(1, Math.floor(data.length / maxLabels));
+  points.forEach((p, i) => {
+    if (i % labelStep === 0 || i === points.length - 1) {
+      const x = pad.left + i * stepX;
+      ctx.fillText(p.label, x, H - pad.bottom + 18);
+    }
+  });
+
+  // Trend line
+  if (data.length >= 3) {
+    const sumX = points.reduce((s, p, i) => s + i, 0);
+    const sumY = points.reduce((s, p) => s + p.y, 0);
+    const sumXY = points.reduce((s, p, i) => s + i * p.y, 0);
+    const sumXX = points.reduce((s, p, i) => s + i * i, 0);
+    const n = points.length;
+    const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+    const intercept = (sumY - slope * sumX) / n;
+
+    const y0 = intercept;
+    const y1 = intercept + slope * (n - 1);
+    const x0 = pad.left;
+    const x1 = pad.left + (n - 1) * stepX;
+
+    ctx.strokeStyle = 'rgba(96,165,250,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x0, pad.top + ph - (ph * Math.max(0, Math.min(10, y0)) / 10));
+    ctx.lineTo(x1, pad.top + ph - (ph * Math.max(0, Math.min(10, y1)) / 10));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Title
+  ctx.fillStyle = '#8888aa';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('烟瘾强度变化趋势 (虚线=趋势线)', pad.left, 18);
+}
+
+function renderTriggerChart() {
+  const canvas = document.getElementById('triggerChart');
+  const ctx = canvas.getContext('2d');
+  const checkins = getData().checkins;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 280 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '280px';
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = 280;
+  const pad = { top: 30, right: 20, bottom: 70, left: 40 };
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (checkins.length === 0) {
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('暂无数据', W / 2, H / 2);
+    return;
+  }
+
+  // Count triggers
+  const counts = {};
+  checkins.forEach(c => {
+    const t = c.trigger || '无特定诱因';
+    counts[t] = (counts[t] || 0) + 1;
+  });
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const maxCount = entries[0][1];
+
+  const barWidth = Math.min(40, (pw / entries.length) * 0.7);
+  const gap = pw / entries.length;
+
+  // Bars
+  const colors = ['#4ade80', '#60a5fa', '#fb923c', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#818cf8'];
+  entries.forEach((e, i) => {
+    const x = pad.left + i * gap + (gap - barWidth) / 2;
+    const barH = (e[1] / maxCount) * ph;
+    const y = pad.top + ph - barH;
+
+    const grad = ctx.createLinearGradient(x, y, x, pad.top + ph);
+    grad.addColorStop(0, colors[i % colors.length]);
+    grad.addColorStop(1, colors[i % colors.length] + '40');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, y, barWidth, barH, [6, 6, 0, 0]);
+    ctx.fill();
+
+    ctx.fillStyle = '#e0e0e0';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(e[1], x + barWidth / 2, y - 6);
+
+    // X label (rotated for space)
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '10px sans-serif';
+    ctx.save();
+    ctx.translate(x + barWidth / 2, H - pad.bottom + 14);
+    ctx.rotate(-0.5);
+    ctx.fillText(e[0], 0, 0);
+    ctx.restore();
+  });
+
+  ctx.fillStyle = '#8888aa';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('诱因分布统计', pad.left, 18);
+}
+
+function renderMoodChart() {
+  const canvas = document.getElementById('moodChart');
+  const ctx = canvas.getContext('2d');
+  const checkins = getData().checkins;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 280 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '280px';
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = 280;
+  const pad = { top: 30, right: 20, bottom: 50, left: 40 };
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (checkins.length === 0) {
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('暂无数据', W / 2, H / 2);
+    return;
+  }
+
+  const moodCounts = {};
+  checkins.forEach(c => { moodCounts[c.mood] = (moodCounts[c.mood] || 0) + 1; });
+  const entries = Object.entries(moodCounts);
+  const total = checkins.length;
+  const cx = W / 2;
+  const cy = (H - pad.bottom + pad.top) / 2;
+  const radius = Math.min((W - pad.left - pad.right) / 2, (H - pad.top - pad.bottom) / 2) - 20;
+
+  const colors = ['#4ade80', '#60a5fa', '#fb923c', '#a78bfa', '#f472b6', '#fbbf24', '#34d399'];
+  let startAngle = -Math.PI / 2;
+
+  entries.forEach((e, i) => {
+    const slice = (e[1] / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, startAngle, startAngle + slice);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = '#0f1117';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Label
+    const midAngle = startAngle + slice / 2;
+    const labelR = radius * 0.65;
+    const lx = cx + Math.cos(midAngle) * labelR;
+    const ly = cy + Math.sin(midAngle) * labelR;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(e[0], lx, ly);
+
+    startAngle += slice;
+  });
+
+  // Legend
+  let lx = pad.left;
+  const ly = H - 12;
+  entries.forEach((e, i) => {
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(lx, ly - 8, 10, 10);
+    ctx.fillStyle = '#8888aa';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${e[0]}: ${e[1]}次 (${(e[1]/total*100).toFixed(0)}%)`, lx + 14, ly);
+    lx += ctx.measureText(`${e[0]}: ${e[1]}次 (${(e[1]/total*100).toFixed(0)}%)`).width + 24;
+    if (lx > W - pad.right - 100) { /* wrap not implemented, but handles overflow */ }
+  });
+
+  ctx.fillStyle = '#8888aa';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('心情分布饼图', pad.left, 18);
+}
+
+// ==================== EXPORT ====================
+function exportData() {
+  const data = getData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'quit-smoking-data-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ==================== INITIALIZATION ====================
+function refreshAll() {
+  refreshDashboard();
+  refreshHealthTimeline();
+  updateProjection();
+  refreshCheckinLog();
+}
+
+// Handle resize for charts
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    const activeTab = document.querySelector('.tab-content.active');
+    if (activeTab && activeTab.id === 'tab-analysis') renderAnalysis();
+  }, 300);
+});
+
+// ---- Simple PIN hash (not cryptographic, just casual protection) ----
+function hashPin(pin) {
+  if (!pin) return null;
+  let h = 5381;
+  for (let i = 0; i < pin.length; i++) h = ((h << 5) + h + pin.charCodeAt(i)) | 0;
+  return h.toString();
+}
+
+function verifyPin() {
+  const input = document.getElementById('pinInput').value;
+  const data = getData();
+  if (!data.pinHash || hashPin(input) === data.pinHash) {
+    document.getElementById('pinLock').style.display = 'none';
+    document.getElementById('pinError').style.display = 'none';
+  } else {
+    document.getElementById('pinError').style.display = 'block';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').focus();
+  }
+}
+
+// Enter key on PIN input
+document.getElementById('pinInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') verifyPin();
+});
+
+// Initial load
+const initData = getData();
+document.getElementById('setupDate').value = initData.quitDate || '';
+document.getElementById('setupPin').value = ''; // never pre-fill PIN
+if (initData.pinHash) {
+  document.getElementById('pinLock').style.display = 'flex';
+  document.getElementById('pinInput').focus();
+} else {
+  document.getElementById('pinLock').style.display = 'none';
+}
+refreshAll();
+updateProjection();
+
+// ---- PWA Service Worker ----
+if ('serviceWorker' in navigator) {
+  const swPath = new URL('sw.js', document.currentScript ? document.currentScript.src : location.href).pathname;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ---- Install Prompt ----
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  showInstallBanner();
+});
+
+function showInstallBanner() {
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.style.display = 'flex';
+}
+
+// Install button click
+document.addEventListener('DOMContentLoaded', function() {
+  const installBtn = document.getElementById('installBtn');
+  if (installBtn) {
+    installBtn.addEventListener('click', async function() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const result = await deferredPrompt.userChoice;
+        if (result.outcome === 'accepted') {
+          document.getElementById('installBanner').style.display = 'none';
+        }
+        deferredPrompt = null;
+      } else {
+        // Fallback: show platform-specific instructions
+        const ua = navigator.userAgent;
+        if (ua.includes('HarmonyOS') || ua.includes('OpenHarmony')) {
+          alert('鸿蒙系统：请用系统自带浏览器（华为浏览器）打开本页面，点击底部「分享」→「添加到桌面」');
+        } else if (/iPhone|iPad|iPod/.test(ua)) {
+          alert('iOS：点击底部「分享」按钮 → 「添加到主屏幕」');
+        } else {
+          alert('安卓：点击浏览器右上角菜单 → 「添加到主屏幕」\n\n如果没看到选项，请尝试用 Edge 浏览器打开本页面。');
+        }
+      }
+    });
+  }
+});
+
+// Show banner after delay (not in standalone)
+setTimeout(() => {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                       window.matchMedia('(display-mode: fullscreen)').matches ||
+                       window.navigator.standalone;
+  if (!isStandalone) {
+    showInstallBanner();
+  }
+}, 3000);
+</script>
+</body>
+</html>
